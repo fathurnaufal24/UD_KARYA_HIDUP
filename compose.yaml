@@ -1,0 +1,46 @@
+name: ud-karya-hidup
+services:
+  backend:
+    build:
+      context: .
+      target: api
+    restart: unless-stopped
+    environment:
+      FRONTEND_ORIGIN: ${NEXT_PUBLIC_SITE_URL:?Isi URL HTTPS di .env}
+      ADMIN_USERNAME: admin
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Isi password admin di .env}
+      ADMIN_SECRET: ${ADMIN_SECRET:?Isi secret admin di .env}
+      COOKIE_SECURE: "true"
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+    volumes:
+      - data:/app/data
+      - uploads:/app/uploads
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+  frontend:
+    build:
+      context: .
+      target: web
+      args:
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:?Isi URL HTTPS di .env}
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
+      COOKIE_SECURE: "true"
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+volumes:
+  data:
+  uploads:
