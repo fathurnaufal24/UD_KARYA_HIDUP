@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { daftarAkun, loginAkun, logoutAkun, safeNextPath } from "@/lib/auth";
 
-export type AuthFormState = { error?: string } | null;
+export type AuthFormState = { error?: string; message?: string } | null;
 
 export async function login(_: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const username = String(formData.get("username") ?? "").trim();
@@ -30,6 +30,7 @@ export async function login(_: AuthFormState, formData: FormData): Promise<AuthF
 }
 
 export async function daftar(_: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const email = String(formData.get("email") ?? "").trim();
   const nama = String(formData.get("nama") ?? "").trim();
   const username = String(formData.get("username") ?? "").trim();
   const telepon = String(formData.get("telepon") ?? "").trim();
@@ -45,7 +46,8 @@ export async function daftar(_: AuthFormState, formData: FormData): Promise<Auth
     return { error: "Konfirmasi password tidak cocok." };
   }
 
-  const hasil = await daftarAkun({ nama, username, telepon, alamat, password });
+  const hasil = await daftarAkun({ email, nama, username, telepon, alamat, password });
+  if ("message" in hasil) return { message: hasil.message };
   if (!hasil.ok) {
     return { error: hasil.error };
   }

@@ -1,5 +1,7 @@
 # UD Karya Hidup
 
+Untuk publikasi, ikuti [panduan Netlify dan Supabase](DEPLOY.md). Gunakan Node.js 24 untuk pengembangan lokal. Konfigurasi Supabase yang kosong memakai file JSON lokal.
+
 Website profil usaha penggilingan beras, katalog produk, chatbot asisten AI (Gemini), dan panel admin pencatatan penjualan **UD Karya Hidup** (Ponorogo, Jawa Timur).
 
 Proyek ini dipisahkan menjadi dua folder utama: **`backend/`** dan **`frontend/`**.

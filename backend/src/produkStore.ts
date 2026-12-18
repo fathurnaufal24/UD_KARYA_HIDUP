@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { db, listRows } from "./supabase.js";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { config } from "./config.js";
@@ -104,19 +106,31 @@ function buatSlug(nama: string, existingIds: Set<string>): string {
 }
 
 export async function semuaProduk(): Promise<Produk[]> {
+  if (db) return listRows<Produk>("kh_produk", "dibuat");
   return bacaAtauSeed();
 }
 
 export async function cariProduk(id: string): Promise<Produk | null> {
+  if (db) {
+    const { data, error } = await db.from("kh_produk").select().eq("id", id).maybeSingle<Produk>();
+    if (error) throw error;
+    return data;
+  }
   return (await bacaAtauSeed()).find((p) => p.id === id) ?? null;
 }
 
-export function tambahProduk(input: {
+export async function tambahProduk(input: {
   nama: string;
   deskripsi: string;
   gambar: string;
   varian: VarianProduk[];
 }): Promise<Produk> {
+  if (db) {
+    const id = buatSlug(input.nama, new Set()) + "-" + randomUUID();
+    const { data, error } = await db.from("kh_produk").insert({ ...input, id }).select().single<Produk>();
+    if (error) throw error;
+    return data;
+  }
   return serial(async () => {
     const data = await bacaAtauSeed();
     const existingIds = new Set(data.map((p) => p.id));
@@ -136,7 +150,7 @@ export function tambahProduk(input: {
   });
 }
 
-export function ubahProduk(
+export async function ubahProduk(
   id: string,
   input: {
     nama: string;
@@ -145,6 +159,12 @@ export function ubahProduk(
     varian: VarianProduk[];
   },
 ): Promise<Produk | null> {
+  if (db) {
+    const { data, error } = await db.from("kh_produk")
+      .update({ ...input, diperbarui: new Date().toISOString() }).eq("id", id).select().maybeSingle<Produk>();
+    if (error) throw error;
+    return data;
+  }
   return serial(async () => {
     const data = await bacaAtauSeed();
     const idx = data.findIndex((p) => p.id === id);
@@ -164,7 +184,12 @@ export function ubahProduk(
   });
 }
 
-export function hapusProduk(id: string): Promise<boolean> {
+export async function hapusProduk(id: string): Promise<boolean> {
+  if (db) {
+    const { data, error } = await db.from("kh_produk").delete().eq("id", id).select("id");
+    if (error) throw error;
+    return data.length > 0;
+  }
   return serial(async () => {
     const data = await bacaAtauSeed();
     const filtered = data.filter((p) => p.id !== id);

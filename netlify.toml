@@ -1,0 +1,17 @@
+[build]
+  base = "frontend"
+  command = "npm --prefix ../backend ci --include=dev && npm --prefix ../backend run build && npm run build -- --webpack"
+  publish = ".next"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+[functions]
+  node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+  force = true

@@ -2,7 +2,8 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { config } from "./config.js";
-import { hashPassword } from "./auth.js";
+import { hashPassword, verifikasiPassword } from "./auth.js";
+import { db, buyerAuth } from "./supabase.js";
 
 export type User = {
   id: string;
@@ -54,22 +55,59 @@ export function kePublicUser(u: User): PublicUser {
   };
 }
 
-export async function cariUserByUsername(username: string): Promise<User | null> {
+async function profil(field: "username" | "id", value: string): Promise<PublicUser | null> {
+  if (!db) throw new Error("Supabase belum diatur.");
+  const { data, error } = await db.from("kh_pembeli")
+    .select("id,username,nama,telepon,alamat,dibuat").eq(field, value).maybeSingle();
+  if (error) throw error;
+  return data ? { ...data, role: "user" } : null;
+}
+
+export async function masukPembeli(username: string, password: string): Promise<PublicUser | null> {
   const target = username.trim().toLowerCase();
-  return (await baca()).find((u) => u.username.toLowerCase() === target) ?? null;
+  if (db) {
+    const user = await profil("username", target);
+    if (!user) return null;
+    const account = await db.auth.admin.getUserById(user.id);
+    if (account.error || !account.data.user.email) return null;
+    const { data, error } = await buyerAuth().signInWithPassword({
+      email: account.data.user.email, password,
+    });
+    if (error || data.user?.id !== user.id) return null;
+    return user;
+  }
+  const user = (await baca()).find((u) => u.username.toLowerCase() === target);
+  return user && verifikasiPassword(password, user.passwordHash) ? kePublicUser(user) : null;
 }
 
-export async function cariUserById(id: string): Promise<User | null> {
-  return (await baca()).find((u) => u.id === id) ?? null;
+export async function cariUserById(id: string): Promise<PublicUser | null> {
+  if (db) return profil("id", id);
+  const user = (await baca()).find((u) => u.id === id);
+  return user ? kePublicUser(user) : null;
 }
 
-export function daftarUser(input: {
+export async function daftarUser(input: {
+  email: string;
   username: string;
   nama: string;
   telepon: string;
   alamat: string;
   password: string;
 }): Promise<PublicUser> {
+  if (db) {
+    const { email, password, ...metadata } = input;
+    if (await profil("username", input.username)) throw new Error("USERNAME_EXISTS");
+    const { data, error } = await buyerAuth().signUp({ email, password, options: { data: metadata } });
+    if (error) {
+      if (error.code === "user_already_exists") throw new Error("USERNAME_EXISTS");
+      if (error.status === 429) throw new Error("SIGNUP_LIMIT");
+      throw error;
+    }
+    if (!data.session) throw new Error("CONFIRM_EMAIL");
+    const user = await profil("id", data.session.user.id);
+    if (!user) throw new Error("Profil pembeli belum tersimpan.");
+    return user;
+  }
   return serial(async () => {
     const data = await baca();
     const uname = input.username.trim().toLowerCase();

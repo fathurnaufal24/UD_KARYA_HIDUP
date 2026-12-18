@@ -1,3 +1,4 @@
+import { db } from "../supabase.js";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -48,7 +49,7 @@ const ALLOWED_MIME: Record<string, string> = {
 };
 
 const uploadMiddleware = multer({
-  storage: multer.diskStorage({
+  storage: db ? multer.memoryStorage() : multer.diskStorage({
     destination: (_req, _file, cb) => {
       fs.mkdirSync(produkUploadDir, { recursive: true });
       cb(null, produkUploadDir);
@@ -58,7 +59,7 @@ const uploadMiddleware = multer({
       cb(null, `${randomUUID()}${ext}`);
     },
   }),
-  limits: { fileSize: 5 * 1024 * 1024 },
+  limits: { fileSize: (db ? 4 : 5) * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
     if (ALLOWED_MIME[file.mimetype]) {
       cb(null, true);
@@ -161,7 +162,7 @@ adminRouter.post(
       if (err) {
         const msg =
           err instanceof multer.MulterError && err.code === "LIMIT_FILE_SIZE"
-            ? "Ukuran gambar maksimal 5 MB."
+            ? `Ukuran gambar maksimal ${db ? 4 : 5} MB.`
             : err instanceof Error
               ? err.message
               : "Gagal mengunggah gambar.";
@@ -171,9 +172,22 @@ adminRouter.post(
       next();
     });
   },
-  (req: Request, res: Response) => {
+  async (req: Request, res: Response) => {
     if (!req.file) {
       res.status(400).json({ error: "Pilih file gambar terlebih dahulu." });
+      return;
+    }
+    if (db) {
+      try {
+        const bucket = db.storage.from("kh-produk");
+        const file = req.file;
+        const key = randomUUID() + ALLOWED_MIME[file.mimetype];
+        const { error } = await bucket.upload(key, file.buffer, { contentType: file.mimetype });
+        if (error) throw error;
+        res.status(201).json({ url: bucket.getPublicUrl(key).data.publicUrl });
+      } catch {
+        res.status(502).json({ error: "Gagal mengunggah ke Supabase Storage." });
+      }
       return;
     }
     res.status(201).json({ url: `/uploads/produk/${req.file.filename}` });

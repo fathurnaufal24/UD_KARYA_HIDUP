@@ -26,7 +26,11 @@ export default async function Pesan({
       <p className="mb-8 mt-3 text-center text-gray-600">
         Isi data di bawah, pesanan akan dikirim langsung ke WhatsApp kami.
       </p>
-      <FormPesan produkList={produkList} user={sesi} produkAwalId={sp.produk} />
+      {produkList.length ? (
+        <FormPesan produkList={produkList} user={sesi} produkAwalId={sp.produk} />
+      ) : (
+        <p>Katalog belum tersedia. Silakan pesan langsung lewat tombol WhatsApp.</p>
+      )}
     </div>
   );
 }

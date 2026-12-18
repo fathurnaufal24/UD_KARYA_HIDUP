@@ -27,6 +27,11 @@ export default async function Produk() {
       </header>
 
       <div className="mx-auto max-w-6xl space-y-16 px-4 py-16">
+        {!produkList.length && (
+          <p className="text-center text-gray-600">
+            Katalog belum tersedia. Silakan hubungi kami lewat WhatsApp untuk cek harga dan stok.
+          </p>
+        )}
         {produkList.map((kat) => (
           <section key={kat.id} id={kat.id} className="scroll-mt-24">
             <Reveal>

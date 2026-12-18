@@ -2,15 +2,25 @@ import dotenv from "dotenv";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-export const BACKEND_ROOT = path.resolve(__dirname, "..");
+// Bundle CommonJS di Netlify memakai variabel runtime, tanpa file .env.
+const isFunction = typeof __dirname === "string" || !!process.env.NETLIFY;
+export const BACKEND_ROOT = isFunction
+  ? process.cwd()
+  : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-dotenv.config({ path: path.join(BACKEND_ROOT, ".env") });
+if (!isFunction) dotenv.config({ path: path.join(BACKEND_ROOT, ".env") });
+
+const siteOrigins = [process.env.NEXT_PUBLIC_SITE_URL, process.env.URL, process.env.DEPLOY_PRIME_URL]
+  .filter(Boolean)
+  .join(",");
 
 export const config = {
+  supabaseUrl: process.env.SUPABASE_URL?.trim() || "",
+  secretKey: process.env.SUPABASE_SECRET_KEY?.trim() || "",
+  publishableKey: process.env.SUPABASE_PUBLISHABLE_KEY?.trim() || "",
   port: Number(process.env.PORT) || 4000,
   nodeEnv: process.env.NODE_ENV || "development",
-  frontendOrigins: (process.env.FRONTEND_ORIGIN || "http://localhost:3000")
+  frontendOrigins: (process.env.FRONTEND_ORIGIN || siteOrigins || "http://localhost:3000")
     .split(",")
     .map((o) => o.trim().replace(/\/+$/, ""))
     .filter(Boolean),

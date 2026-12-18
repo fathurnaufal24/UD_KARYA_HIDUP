@@ -26,13 +26,15 @@ const backendUrl = () =>
   );
 
 export async function ambilSemuaProduk(): Promise<Produk[]> {
+  // Jangan tampilkan harga bawaan ketika katalog produksi tidak bisa diakses.
+  const fallback = process.env.NEXT_PUBLIC_SUPABASE_AUTH === "true" ? [] : kategoriList;
   try {
     const res = await fetch(`${backendUrl()}/api/produk`, { cache: "no-store" });
-    if (!res.ok) return kategoriList;
+    if (!res.ok) return fallback;
     const body = (await res.json()) as { data?: Produk[] };
-    return Array.isArray(body.data) ? body.data : kategoriList;
+    return Array.isArray(body.data) ? body.data : fallback;
   } catch {
-    return kategoriList;
+    return fallback;
   }
 }
 

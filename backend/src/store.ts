@@ -3,9 +3,8 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { config } from "./config.js";
 import type { Transaksi } from "./data.js";
+import { db, listRows } from "./supabase.js";
 
-// Penyimpanan berbasis file JSON di backend/data/transaksi.json.
-// Ganti ke database (PostgreSQL / Supabase) bila di-deploy ke hosting serverless.
 const DIR = config.adminDataDir;
 const FILE = path.join(DIR, "transaksi.json");
 
@@ -33,15 +32,26 @@ async function tulis(data: Transaksi[]) {
 }
 
 export async function semuaTransaksi(): Promise<Transaksi[]> {
+  if (db) return listRows<Transaksi>("kh_transaksi", "tanggal", false);
   const data = await baca();
   return data.sort((a, b) => b.tanggal.localeCompare(a.tanggal) || b.dibuat.localeCompare(a.dibuat));
 }
 
 export async function cariTransaksi(id: string): Promise<Transaksi | null> {
+  if (db) {
+    const { data, error } = await db.from("kh_transaksi").select().eq("id", id).maybeSingle<Transaksi>();
+    if (error) throw error;
+    return data;
+  }
   return (await baca()).find((t) => t.id === id) ?? null;
 }
 
-export function tambahTransaksi(input: Omit<Transaksi, "id" | "nomor" | "dibuat">): Promise<Transaksi> {
+export async function tambahTransaksi(input: Omit<Transaksi, "id" | "nomor" | "dibuat">): Promise<Transaksi> {
+  if (db) {
+    const { data, error } = await db.from("kh_transaksi").insert(input).select().single<Transaksi>();
+    if (error) throw error;
+    return data;
+  }
   return serial(async () => {
     const data = await baca();
     const prefix = `KH-${input.tanggal.replaceAll("-", "")}-`;
@@ -60,7 +70,12 @@ export function tambahTransaksi(input: Omit<Transaksi, "id" | "nomor" | "dibuat"
   });
 }
 
-export function hapusTransaksi(id: string): Promise<void> {
+export async function hapusTransaksi(id: string): Promise<void> {
+  if (db) {
+    const { error } = await db.from("kh_transaksi").delete().eq("id", id);
+    if (error) throw error;
+    return;
+  }
   return serial(async () => {
     await tulis((await baca()).filter((t) => t.id !== id));
   });

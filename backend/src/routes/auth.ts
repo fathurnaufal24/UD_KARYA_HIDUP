@@ -8,15 +8,14 @@ import {
   cookieSecure,
   passwordBenar,
   usernameBenar,
-  verifikasiPassword,
   verifikasiToken,
 } from "../auth.js";
+import { db } from "../supabase.js";
 import { config } from "../config.js";
 import {
   cariUserById,
-  cariUserByUsername,
+  masukPembeli,
   daftarUser,
-  kePublicUser,
 } from "../userStore.js";
 
 export const authRouter = Router();
@@ -35,6 +34,11 @@ function clientIp(req: Request): string {
 authRouter.post("/register", async (req: Request, res: Response) => {
   try {
     const body = req.body ?? {};
+    const email = String(body.email ?? "").trim();
+    if (db && (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 254)) {
+      res.status(400).json({ error: "Masukkan alamat email yang valid." });
+      return;
+    }
     const nama = String(body.nama ?? "").trim();
     const username = String(body.username ?? "").trim().toLowerCase();
     const telepon = String(body.telepon ?? "").trim();
@@ -68,7 +72,7 @@ authRouter.post("/register", async (req: Request, res: Response) => {
       return;
     }
 
-    const user = await daftarUser({ username, nama, telepon, alamat, password });
+    const user = await daftarUser({ email, username, nama, telepon, alamat, password });
     const sesi = buatToken({
       sub: user.username,
       role: "user",
@@ -91,8 +95,16 @@ authRouter.post("/register", async (req: Request, res: Response) => {
       user,
     });
   } catch (error) {
+    if (error instanceof Error && error.message === "CONFIRM_EMAIL") {
+      res.status(202).json({ message: "Cek email untuk konfirmasi akun, lalu masuk dengan username." });
+      return;
+    }
+    if (error instanceof Error && error.message === "SIGNUP_LIMIT") {
+      res.status(429).json({ error: "Batas pendaftaran tercapai. Coba beberapa saat lagi." });
+      return;
+    }
     if (error instanceof Error && error.message === "USERNAME_EXISTS") {
-      res.status(409).json({ error: "Username sudah terdaftar. Silakan pilih username lain atau login." });
+      res.status(409).json({ error: "Username atau email sudah terdaftar. Silakan pilih username lain atau login." });
       return;
     }
     console.error("Gagal registrasi user:", error);
@@ -136,7 +148,7 @@ authRouter.post("/login", async (req: Request, res: Response) => {
     res.cookie(COOKIE_NAME, sesi.token, {
       httpOnly: true,
       sameSite: "lax",
-      secure: config.nodeEnv === "production",
+      secure: cookieSecure(req),
       path: "/",
       maxAge: DURASI_MS,
     });
@@ -146,10 +158,15 @@ authRouter.post("/login", async (req: Request, res: Response) => {
   }
 
   // 2. Cek login User / Pelanggan
-  const user = await cariUserByUsername(username);
-  if (user && verifikasiPassword(password, user.passwordHash)) {
+  let user;
+  try {
+    user = await masukPembeli(username, password);
+  } catch {
+    res.status(503).json({ error: "Layanan login sedang tidak tersedia." });
+    return;
+  }
+  if (user) {
     gagal.delete(ip);
-    const publicUser = kePublicUser(user);
     const sesi = buatToken({
       sub: user.username,
       role: "user",
@@ -169,7 +186,7 @@ authRouter.post("/login", async (req: Request, res: Response) => {
       token: sesi.token,
       expiresAt: sesi.expiresAt,
       maxAgeDetik: sesi.maxAgeDetik,
-      user: publicUser,
+      user,
     });
     return;
   }
@@ -207,7 +224,13 @@ authRouter.get("/session", async (req: Request, res: Response) => {
     return;
   }
 
-  const user = payload.userId ? await cariUserById(payload.userId) : null;
+  let user;
+  try {
+    user = payload.userId ? await cariUserById(payload.userId) : null;
+  } catch {
+    res.status(503).json({ authenticated: false });
+    return;
+  }
   if (!user) {
     res.status(401).json({ authenticated: false });
     return;
@@ -215,6 +238,6 @@ authRouter.get("/session", async (req: Request, res: Response) => {
 
   res.json({
     authenticated: true,
-    user: kePublicUser(user),
+    user,
   });
 });

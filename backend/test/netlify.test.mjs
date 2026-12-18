@@ -1,0 +1,96 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+
+Object.assign(process.env, {
+  NETLIFY: "true",
+  URL: "https://test.netlify.app",
+  SUPABASE_URL: "https://test.supabase.co",
+  SUPABASE_SECRET_KEY: "sb_secret_test",
+  SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+  ADMIN_USERNAME: "admin",
+  ADMIN_PASSWORD: randomUUID(),
+  ADMIN_SECRET: randomUUID(),
+  COOKIE_SECURE: "true",
+  GEMINI_API_KEY: "",
+});
+
+const profile = {
+  id: randomUUID(), username: "budi", nama: "Budi", telepon: "08123456789",
+  alamat: "Ponorogo", dibuat: new Date().toISOString(),
+};
+const buyer = { email: "test@example.com", id: profile.id };
+let registered = false;
+const calls = [];
+globalThis.fetch = async (url, init) => {
+  const request = new Request(url, init);
+  const { origin, pathname } = new URL(request.url);
+  assert.equal(origin, process.env.SUPABASE_URL);
+  calls.push(pathname);
+  if (pathname === "/auth/v1/signup" || pathname === "/auth/v1/token") {
+    assert.equal(request.headers.get("apikey"), process.env.SUPABASE_PUBLISHABLE_KEY);
+    const body = await request.json();
+    assert.equal(body.email, buyer.email);
+    if (pathname.endsWith("signup")) {
+      assert.equal(body.data.username, profile.username);
+      registered = true;
+    }
+    return Response.json({ user: buyer, access_token: "test", refresh_token: "test", expires_in: 3600, token_type: "bearer" });
+  }
+  assert.equal(request.headers.get("apikey"), process.env.SUPABASE_SECRET_KEY);
+  if (pathname === "/auth/v1/admin/users/" + buyer.id) return Response.json(buyer);
+  if (pathname === "/rest/v1/kh_pembeli") {
+    return Response.json(registered ? [profile] : []);
+  }
+  if (pathname === "/rest/v1/kh_produk") {
+    return Response.json([{ id: "beras" }], { headers: { "content-range": "0-0/1" } });
+  }
+  if (pathname.startsWith("/storage/v1/object/kh-produk/")) {
+    assert.equal(request.headers.get("content-type"), "image/png");
+    return Response.json({ Key: pathname });
+  }
+  throw Error("Permintaan tidak terduga " + pathname);
+};
+
+const { handleApi } = await import("../dist/handler.js");
+async function api(path, payload, token, multipart) {
+  const body = multipart || (payload ? JSON.stringify(payload) : "");
+  const response = await handleApi({
+    path, httpMethod: body ? "POST" : "GET",
+    headers: {
+      origin: process.env.URL,
+      "content-type": multipart ? "multipart/form-data; boundary=ud-test" : "application/json",
+      "content-length": String(Buffer.byteLength(body)),
+      ...(token ? { authorization: "Bearer " + token } : {}),
+    },
+    body: multipart ? body.toString("base64") : body,
+    isBase64Encoded: !!multipart,
+  }, {});
+  return { status: response.statusCode, data: JSON.parse(response.body) };
+}
+
+test("Netlify menerima kedua bentuk path dan membaca katalog Supabase", async () => {
+  assert.equal((await api("/api/health")).data.storage, "supabase");
+  assert.deepEqual((await api("/.netlify/functions/api/produk")).data.data, [{ id: "beras" }]);
+});
+
+test("pendaftaran, sesi aplikasi dan login username dengan Supabase Auth", async () => {
+  const password = randomUUID();
+  const signup = await api("/api/auth/register", { ...profile, email: buyer.email, password });
+  assert.equal(signup.status, 201);
+  const session = await api("/api/auth/session", null, signup.data.token);
+  assert.equal(session.data.user.username, profile.username);
+  const login = await api("/api/auth/login", { username: profile.username, password });
+  assert.equal(login.data.user.id, profile.id);
+  assert.ok(calls.includes("/auth/v1/token"));
+  assert.equal((await api("/api/admin/session", null, login.data.token)).status, 403);
+});
+
+test("foto multipart admin masuk ke bucket produk", async () => {
+  const admin = await api("/api/admin/login", { username: "admin", password: process.env.ADMIN_PASSWORD });
+  assert.equal(admin.status, 200);
+  const form = Buffer.from('--ud-test\r\nContent-Disposition: form-data; name="file"; filename="beras.png"\r\nContent-Type: image/png\r\n\r\nfoto\r\n--ud-test--\r\n');
+  const upload = await api("/api/admin/upload", null, admin.data.token, form);
+  assert.equal(upload.status, 201);
+  assert.match(upload.data.url, /^https:\/\/test\.supabase\.co\/storage\/v1\/object\/public\/kh-produk\/.+\.png$/);
+});

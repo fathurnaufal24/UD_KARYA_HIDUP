@@ -38,6 +38,13 @@ export default function DaftarForm({ next }: { next?: string | null }) {
             <input id="nama" name="nama" type="text" required autoComplete="name" placeholder="mis. Budi Santoso" className={field} />
           </div>
 
+          {process.env.NEXT_PUBLIC_SUPABASE_AUTH === "true" && (
+            <div>
+              <label htmlFor="email" className={label}>Email</label>
+              <input id="email" name="email" type="email" required autoComplete="email" className={field} />
+            </div>
+          )}
+
           <div className="grid gap-3.5 sm:grid-cols-2">
             <div>
               <label htmlFor="username" className={label}>Username</label>
@@ -93,6 +100,11 @@ export default function DaftarForm({ next }: { next?: string | null }) {
             Tampilkan password
           </label>
 
+          {state?.message && (
+            <p role="status" className="rounded-xl bg-leaf-50 px-3.5 py-2.5 text-sm text-leaf-800">
+              {state.message}
+            </p>
+          )}
           {state?.error && (
             <p role="alert" className="rounded-xl bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
               {state.error}

@@ -114,12 +114,13 @@ export async function loginAkun(
 }
 
 export async function daftarAkun(input: {
+  email: string;
   nama: string;
   username: string;
   telepon: string;
   alamat: string;
   password: string;
-}): Promise<{ ok: true; user: SessionUser } | { ok: false; error: string }> {
+}): Promise<{ ok: true; user: SessionUser } | { ok: false; error: string } | { ok: false; message: string }> {
   let res: Response;
   try {
     res = await fetch(`${backendUrl()}/api/auth/register`, {
@@ -140,8 +141,10 @@ export async function daftarAkun(input: {
     maxAgeDetik?: number;
     user?: SessionUser;
     error?: string;
+    message?: string;
   };
 
+  if (res.status === 202 && body.message) return { ok: false, message: body.message };
   if (!res.ok || !body.token || !body.user) {
     return { ok: false, error: body.error || "Gagal mendaftarkan akun." };
   }

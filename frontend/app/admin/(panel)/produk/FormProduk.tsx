@@ -31,6 +31,11 @@ export default function FormProduk({ produk }: { produk?: Produk }) {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    if (process.env.NEXT_PUBLIC_SUPABASE_AUTH === "true" && file.size > 4 * 1024 * 1024) {
+      setUploadError("Pilih foto maksimal 4 MB untuk upload online.");
+      e.target.value = "";
+      return;
+    }
     setUploadError(null);
     setUploading(true);
     try {
