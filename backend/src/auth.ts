@@ -6,6 +6,12 @@ export const COOKIE_NAME = "kh_admin";
 export const SESSION_COOKIE_NAME = "kh_session";
 export const DURASI_MS = 1000 * 60 * 60 * 12; // 12 jam
 
+export function cookieSecure(req: Request): boolean {
+  if (process.env.COOKIE_SECURE === "true") return true;
+  if (process.env.COOKIE_SECURE === "false") return false;
+  return req.secure;
+}
+
 export type Role = "admin" | "user";
 
 export type TokenPayload = {

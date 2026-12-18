@@ -5,6 +5,7 @@ import {
   SESSION_COOKIE_NAME,
   ambilTokenDariRequest,
   buatToken,
+  cookieSecure,
   passwordBenar,
   usernameBenar,
   verifikasiPassword,
@@ -78,7 +79,7 @@ authRouter.post("/register", async (req: Request, res: Response) => {
     res.cookie(SESSION_COOKIE_NAME, sesi.token, {
       httpOnly: true,
       sameSite: "lax",
-      secure: config.nodeEnv === "production",
+      secure: cookieSecure(req),
       path: "/",
       maxAge: DURASI_MS,
     });
@@ -128,7 +129,7 @@ authRouter.post("/login", async (req: Request, res: Response) => {
     res.cookie(SESSION_COOKIE_NAME, sesi.token, {
       httpOnly: true,
       sameSite: "lax",
-      secure: config.nodeEnv === "production",
+      secure: cookieSecure(req),
       path: "/",
       maxAge: DURASI_MS,
     });
@@ -159,7 +160,7 @@ authRouter.post("/login", async (req: Request, res: Response) => {
     res.cookie(SESSION_COOKIE_NAME, sesi.token, {
       httpOnly: true,
       sameSite: "lax",
-      secure: config.nodeEnv === "production",
+      secure: cookieSecure(req),
       path: "/",
       maxAge: DURASI_MS,
     });

@@ -12,7 +12,7 @@ export const config = {
   nodeEnv: process.env.NODE_ENV || "development",
   frontendOrigins: (process.env.FRONTEND_ORIGIN || "http://localhost:3000")
     .split(",")
-    .map((o) => o.trim())
+    .map((o) => o.trim().replace(/\/+$/, ""))
     .filter(Boolean),
   geminiApiKey: (process.env.GEMINI_API_KEY || "").trim(),
   geminiModel: (process.env.GEMINI_MODEL || "gemini-3.5-flash-lite").trim(),

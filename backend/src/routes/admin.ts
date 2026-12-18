@@ -9,6 +9,7 @@ import {
   SESSION_COOKIE_NAME,
   adminSiap,
   buatToken,
+  cookieSecure,
   passwordBenar,
   usernameBenar,
   wajibAdmin,
@@ -125,20 +126,15 @@ adminRouter.post("/login", async (req: Request, res: Response) => {
     nama: "Admin",
   });
 
-  res.cookie(COOKIE_NAME, sesi.token, {
+  const cookieOpts = {
     httpOnly: true,
-    sameSite: "lax",
-    secure: config.nodeEnv === "production",
+    sameSite: "lax" as const,
+    secure: cookieSecure(req),
     path: "/",
     maxAge: DURASI_MS,
-  });
-  res.cookie(SESSION_COOKIE_NAME, sesi.token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: config.nodeEnv === "production",
-    path: "/",
-    maxAge: DURASI_MS,
-  });
+  };
+  res.cookie(COOKIE_NAME, sesi.token, cookieOpts);
+  res.cookie(SESSION_COOKIE_NAME, sesi.token, cookieOpts);
 
   res.json(sesi);
 });

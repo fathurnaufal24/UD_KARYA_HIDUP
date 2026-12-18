@@ -1,9 +1,16 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 export const SESSION_COOKIE = "kh_session";
 export const ADMIN_COOKIE = "kh_admin";
 const DURASI_DETIK_DEFAULT = 60 * 60 * 12; // 12 jam
+
+async function isSecureCookie(): Promise<boolean> {
+  if (process.env.COOKIE_SECURE === "true") return true;
+  if (process.env.COOKIE_SECURE === "false") return false;
+  const proto = (await headers()).get("x-forwarded-proto");
+  return proto === "https";
+}
 
 export type SessionUser = {
   id?: string;
@@ -91,7 +98,7 @@ export async function loginAkun(
   const opts = {
     httpOnly: true,
     sameSite: "lax" as const,
-    secure: process.env.NODE_ENV === "production",
+    secure: await isSecureCookie(),
     path: "/",
     maxAge,
   };
@@ -143,7 +150,7 @@ export async function daftarAkun(input: {
   jar.set(SESSION_COOKIE, body.token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: await isSecureCookie(),
     path: "/",
     maxAge: body.maxAgeDetik ?? DURASI_DETIK_DEFAULT,
   });

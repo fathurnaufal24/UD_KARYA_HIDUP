@@ -1,5 +1,5 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Transaksi } from "./data";
 import type { Produk, VarianProduk } from "../produk";
@@ -7,6 +7,13 @@ import type { Produk, VarianProduk } from "../produk";
 const COOKIE = "kh_admin";
 const SESSION_COOKIE = "kh_session";
 const DURASI_DETIK_DEFAULT = 60 * 60 * 12; // 12 jam
+
+async function isSecureCookie(): Promise<boolean> {
+  if (process.env.COOKIE_SECURE === "true") return true;
+  if (process.env.COOKIE_SECURE === "false") return false;
+  const proto = (await headers()).get("x-forwarded-proto");
+  return proto === "https";
+}
 
 const backendUrl = () =>
   (process.env.BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000").replace(
@@ -58,7 +65,7 @@ export async function loginAdmin(
   const opts = {
     httpOnly: true,
     sameSite: "lax" as const,
-    secure: process.env.NODE_ENV === "production",
+    secure: await isSecureCookie(),
     path: "/",
     maxAge: body.maxAgeDetik ?? DURASI_DETIK_DEFAULT,
   };

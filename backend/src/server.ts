@@ -12,6 +12,7 @@ import { produkRouter } from "./routes/produk.js";
 dns.setDefaultResultOrder("ipv4first");
 
 const app = express();
+app.set("trust proxy", 1);
 
 fs.mkdirSync(config.uploadsDir, { recursive: true });
 
