@@ -51,7 +51,7 @@ create table if not exists public.kh_transaksi (
   dibuat timestamptz not null default now()
 );
 
--- Nomor harian tetap unik meskipun beberapa fungsi Netlify berjalan bersama.
+-- Nomor harian tetap unik meskipun beberapa fungsi berjalan bersama.
 create table if not exists public.kh_urutan (
   tanggal date primary key,
   urutan integer not null

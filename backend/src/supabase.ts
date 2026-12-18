@@ -9,7 +9,7 @@ export const db = supabaseUrl && secretKey && publishableKey
   ? createClient(supabaseUrl, secretKey, options)
   : null;
 
-// Isolasi sesi tiap permintaan, termasuk saat Netlify memakai ulang proses.
+// Isolasi sesi tiap permintaan saat proses server dipakai ulang.
 export function buyerAuth() {
   return createClient(supabaseUrl, publishableKey, options).auth;
 }

@@ -2,15 +2,20 @@ import dotenv from "dotenv";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-// Bundle CommonJS di Netlify memakai variabel runtime, tanpa file .env.
-const isFunction = typeof __dirname === "string" || !!process.env.NETLIFY;
+const isFunction = process.env.VERCEL === "1";
 export const BACKEND_ROOT = isFunction
   ? process.cwd()
   : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 if (!isFunction) dotenv.config({ path: path.join(BACKEND_ROOT, ".env") });
 
-const siteOrigins = [process.env.NEXT_PUBLIC_SITE_URL, process.env.URL, process.env.DEPLOY_PRIME_URL]
+const siteOrigins = [
+  process.env.NEXT_PUBLIC_SITE_URL,
+  process.env.VERCEL_URL && `https://${process.env.VERCEL_URL}`,
+  process.env.VERCEL_BRANCH_URL && `https://${process.env.VERCEL_BRANCH_URL}`,
+  process.env.VERCEL_ENV === "production" && process.env.VERCEL_PROJECT_PRODUCTION_URL
+    && `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`,
+]
   .filter(Boolean)
   .join(",");
 

@@ -12,7 +12,7 @@ export default function SitusChrome({
   bawah: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "";
   const tersembunyi =
     pathname.startsWith("/admin") || pathname === "/login" || pathname === "/daftar";
   if (tersembunyi) return <div className="flex-1">{children}</div>;

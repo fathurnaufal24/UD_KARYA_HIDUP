@@ -13,7 +13,7 @@ type NavUser = {
 };
 
 export default function Navbar() {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "";
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [user, setUser] = useState<NavUser | null>(null);

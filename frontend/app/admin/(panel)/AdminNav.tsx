@@ -11,7 +11,7 @@ const menu = [
 ];
 
 export default function AdminNav() {
-  const path = usePathname();
+  const path = usePathname() ?? "";
   const aktif = (href: string) => {
     if (href === "/admin" || href === "/admin/transaksi/baru") return path === href;
     if (href === "/admin/transaksi") return path.startsWith(href) && path !== "/admin/transaksi/baru";

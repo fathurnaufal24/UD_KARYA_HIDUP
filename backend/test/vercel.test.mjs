@@ -1,10 +1,14 @@
-import { test } from "node:test";
+import { after, test } from "node:test";
+import { createServer } from "node:http";
+import { once } from "node:events";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 
 Object.assign(process.env, {
-  NETLIFY: "true",
-  URL: "https://test.netlify.app",
+  VERCEL: "1",
+  VERCEL_ENV: "production",
+  VERCEL_URL: "test-unique.vercel.app",
+  VERCEL_PROJECT_PRODUCTION_URL: "test.vercel.app",
   SUPABASE_URL: "https://test.supabase.co",
   SUPABASE_SECRET_KEY: "sb_secret_test",
   SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
@@ -22,6 +26,7 @@ const profile = {
 const buyer = { email: "test@example.com", id: profile.id };
 let registered = false;
 const calls = [];
+const httpFetch = globalThis.fetch;
 globalThis.fetch = async (url, init) => {
   const request = new Request(url, init);
   const { origin, pathname } = new URL(request.url);
@@ -53,25 +58,37 @@ globalThis.fetch = async (url, init) => {
 };
 
 const { handleApi } = await import("../dist/handler.js");
+const server = createServer(handleApi).listen(0, "127.0.0.1");
+await once(server, "listening");
+after(() => server.close());
+
 async function api(path, payload, token, multipart) {
-  const body = multipart || (payload ? JSON.stringify(payload) : "");
-  const response = await handleApi({
-    path, httpMethod: body ? "POST" : "GET",
+  const body = multipart || (payload ? JSON.stringify(payload) : undefined);
+  const response = await httpFetch(`http://127.0.0.1:${server.address().port}${path}`, {
+    method: body ? "POST" : "GET",
     headers: {
-      origin: process.env.URL,
+      origin: "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL,
       "content-type": multipart ? "multipart/form-data; boundary=ud-test" : "application/json",
-      "content-length": String(Buffer.byteLength(body)),
       ...(token ? { authorization: "Bearer " + token } : {}),
     },
-    body: multipart ? body.toString("base64") : body,
-    isBase64Encoded: !!multipart,
-  }, {});
-  return { status: response.statusCode, data: JSON.parse(response.body) };
+    body,
+  });
+  return { status: response.status, data: await response.json() };
 }
 
-test("Netlify menerima kedua bentuk path dan membaca katalog Supabase", async () => {
+test("Vercel menolak konfigurasi admin yang belum lengkap", async () => {
+  const secret = process.env.ADMIN_SECRET;
+  try {
+    delete process.env.ADMIN_SECRET;
+    assert.equal((await api("/api/health")).status, 503);
+  } finally {
+    process.env.ADMIN_SECRET = secret;
+  }
+});
+
+test("API Vercel membaca katalog Supabase", async () => {
   assert.equal((await api("/api/health")).data.storage, "supabase");
-  assert.deepEqual((await api("/.netlify/functions/api/produk")).data.data, [{ id: "beras" }]);
+  assert.deepEqual((await api("/api/produk")).data.data, [{ id: "beras" }]);
 });
 
 test("pendaftaran, sesi aplikasi dan login username dengan Supabase Auth", async () => {

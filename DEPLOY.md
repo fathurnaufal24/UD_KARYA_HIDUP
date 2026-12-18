@@ -1,8 +1,10 @@
-# UD Karya Hidup di Netlify dan Supabase
+# UD Karya Hidup di Vercel dan Supabase
 
-**Mulai dari Supabase. Beli domain setelah situs gratis lolos tes di langkah 4.** Laptop boleh mati. Satu proyek Netlify menjalankan Next.js dan API Express. Supabase menyimpan akun, produk, transaksi, dan foto. Tidak perlu VPS, Docker, kartu untuk membeli hosting, atau dua proyek Netlify.
+Satu proyek Vercel menjalankan Next.js dan API Express di `/api/*`. Supabase menyimpan akun, produk, transaksi, dan foto. Laptop boleh mati setelah deploy.
 
-[Netlify Free](https://www.netlify.com/platform/) mengizinkan situs usaha. [Kuota bulanan](https://www.netlify.com/pricing/) yang habis bisa membuat situs dijeda. [Supabase Free](https://supabase.com/pricing) bisa menjeda proyek setelah seminggu tidak aktif. Jika itu terjadi, buka dashboard Supabase dan klik **Restore**. Buat cadangan data dan foto secara berkala. Kedua paket gratis ini tidak menjamin layanan tanpa gangguan.
+**Biaya untuk situs jualan** — [Ketentuan Vercel bagian Hobby Plan](https://vercel.com/legal/terms) membatasi Hobby untuk penggunaan pribadi atau nonkomersial. Untuk toko ini gunakan [Pro](https://vercel.com/pricing), mulai US$20 per bulan ditambah pemakaian ekstra. Cek biaya sebelum berlangganan. Domain sendiri opsional.
+
+**Kalau sudah punya Supabase untuk toko ini**, gunakan proyek yang sama dan langsung ke langkah 2. Tidak perlu menjalankan ulang SQL. Buat cadangan data dan foto secara berkala.
 
 ## 1. Buat database gratis
 
@@ -21,17 +23,27 @@ SQL menyiapkan data awal. Akun, harga yang pernah diubah di panel lokal, transak
 - **Authentication → Providers / Sign In → Email**. Aktifkan email dan pendaftaran akun. Pembeli mengisi email saat daftar, lalu masuk dengan username. Admin tetap masuk di `/admin/login` dengan username `admin`.
 - Untuk tes awal, biarkan **Confirm email** aktif dan gunakan email anggota tim Supabase. Untuk menerima pembeli umum dengan email terverifikasi, sambungkan layanan pengirim email lewat **Authentication → SMTP Settings**. [Pengirim bawaan Supabase](https://supabase.com/docs/guides/auth/testing-auth-flows) hanya mengirim ke tim dan kuotanya terbatas.
 - Jika memilih daftar langsung tanpa verifikasi email, buka **Authentication → Sign In / Providers → Confirm email** → matikan → **Save**. Siapa pun bisa mendaftar memakai alamat email orang lain. Jangan mengandalkan email itu sebagai bukti identitas. Opsi ini tidak memerlukan SMTP untuk daftar.
-- Klik **Connect** untuk melihat **Project URL**. Buka **Project Settings → API Keys** untuk [publishable key dan secret key](https://supabase.com/docs/guides/getting-started/api-keys). Bila perlu klik **New secret key**, beri nama `netlify-api`, lalu simpan. Biarkan tab Supabase terbuka.
+- Klik **Connect** untuk melihat **Project URL**. Buka **Project Settings → API Keys** untuk [publishable key dan secret key](https://supabase.com/docs/guides/getting-started/api-keys). Untuk migrasi, buat **New secret key** bernama `vercel-api` agar kunci hosting lama bisa dicabut terpisah. Biarkan tab Supabase terbuka.
 
 Jangan kirim password, secret key, kode verifikasi, isi file .env, atau screenshot berisi kunci ke chat atau GitHub.
 
-## 3. Publikasikan di Netlify
+## 3. Hubungkan GitHub dan Vercel
 
-1. Cek [repository GitHub](https://github.com/fathurnaufal24/UD_KARYA_HIDUP) pada branch **main**. Pastikan sudah ada `netlify.toml` dan `supabase/setup.sql`.
-2. Buka [Netlify](https://app.netlify.com/) → masuk dengan **GitHub** → pilih paket **Free**. Di dashboard klik **Add new project → Import a Git repository** atau **Import an existing project → GitHub**.
-3. Pilih **UD_KARYA_HIDUP**. Jika tidak terlihat, klik **Configure Netlify on GitHub**, izinkan repo ini dan kembali ke Netlify.
-4. Branch **main**, nama proyek `ud-karya-hidup` jika tersedia. Ikuti [netlify.toml](netlify.toml) di root repo. Base directory `frontend`, publish directory `.next` relatif terhadap base. Biarkan package directory kosong. Build command yang benar memuat `../backend` dan `--webpack`. Jangan ganti dengan perintah build frontend saja.
-5. Buka **Environment variables → Add a variable**. Jika sudah telanjur deploy, masuk **Project configuration → Environment variables → Add a variable → Add a single variable**. Masukkan nilai satu per satu tanpa tanda petik. Pastikan nilai tersedia bagi Functions di production.
+1. Jika repo masih terhubung ke Netlify, [hentikan build otomatis](https://docs.netlify.com/build/configure-builds/stop-or-activate-builds/) sebelum push. Buka **Project configuration → Developer settings → Continuous deployment → Build settings → Configure → Build status → Stopped builds**. Versi terakhir masih bisa diakses selama migrasi.
+2. Pastikan perubahan sudah masuk ke [branch main di GitHub](https://github.com/fathurnaufal24/UD_KARYA_HIDUP). Cek file `frontend/vercel.json` dan `frontend/pages/api/[...path].mjs`. Jika perubahan masih di laptop, jalankan perintah berikut dari folder utama setelah meninjau file yang akan dikirim.
+
+```bash
+git status --short
+git add -A
+git diff --cached --stat
+git commit -m "Deploy Next.js and Express on Vercel"
+git push origin main
+```
+
+3. Masuk ke [Vercel New Project](https://vercel.com/new) dengan GitHub. Pilih tim Pro. Di **Import Git Repository**, klik **Import** pada `fathurnaufal24/UD_KARYA_HIDUP`. Jika repo belum terlihat, izinkan aplikasi GitHub Vercel mengakses repo ini.
+4. Pilih **Framework Preset** Next.js, **Root Directory** `frontend`, branch produksi `main`, Node.js **24.x**. Aktifkan [Include source files outside of the Root Directory in the Build Step](https://vercel.com/docs/monorepos/monorepo-faq) supaya `../backend` ikut terbaca. Jika opsi baru muncul sesudah impor, periksa **Settings → Build and Deployment** lalu deploy ulang.
+5. Biarkan override **Build Command**, **Install Command**, dan **Output Directory** mati. [frontend/vercel.json](frontend/vercel.json) sudah menjalankan instalasi dan kompilasi backend sebelum build Next.js. Biarkan [System Environment Variables](https://vercel.com/docs/environment-variables/system-environment-variables) aktif untuk deteksi domain.
+6. Isi **Environment Variables** berikut untuk **Production**. Gunakan nilai tanpa tanda petik. Jika proyek sudah dibuat, buka **Settings → Environment Variables**. Pisahkan data dan kunci untuk Preview jika diperlukan.
 
 | Key | Value |
 | --- | --- |
@@ -42,14 +54,15 @@ Jangan kirim password, secret key, kode verifikasi, isi file .env, atau screensh
 | `ADMIN_SECRET` | Kunci acak berbeda, minimal 32 karakter. Gunakan generator pengelola password. |
 | `COOKIE_SECURE` | `true` |
 
-Jangan memakai awalan NEXT_PUBLIC untuk rahasia. Jangan isi BACKEND_URL atau NEXT_PUBLIC_API_URL dengan localhost. Website memakai URL Netlify secara otomatis. Chatbot bawaan aktif tanpa kunci. Bila ingin Gemini tambahkan GEMINI_API_KEY dan GEMINI_MODEL yang tersedia di akun setelah mengecek kuota dan harga.
+Jangan gunakan awalan `NEXT_PUBLIC_` untuk rahasia. Kosongkan `BACKEND_URL`, `NEXT_PUBLIC_API_URL`, `FRONTEND_ORIGIN` dan `NEXT_PUBLIC_SITE_URL` saat impor pertama. Pengaturan localhost di contoh file lokal akan membuat koneksi produksi gagal. Chatbot bawaan aktif tanpa kunci. Untuk Gemini, isi `GEMINI_API_KEY` dan `GEMINI_MODEL` sesuai akun dan anggaran.
 
-6. Klik **Deploy project**. Setelah mengubah variabel, klik **Deploys → Trigger deploy → Deploy project**. Tunggu status **Published**. Salin alamat HTTPS yang berakhir dengan `.netlify.app`.
-7. Di Supabase klik **Authentication → URL Configuration → Site URL**, tempel alamat HTTPS tadi → **Save**. Jika memakai konfirmasi email, setelah verifikasi pembeli masuk kembali dengan username dan password.
+7. Klik **Deploy**. Tunggu status **Ready**. Salin URL **Production** yang tetap, misalnya `https://ud-karya-hidup.vercel.app` jika tersedia. Gunakan alamat yang tampil di dashboard. Setiap selesai mengubah variabel, buka **Deployments → … → Redeploy**.
+8. Di Supabase buka **Authentication → URL Configuration → Site URL**, masukkan URL produksi dan klik **Save**. Jika memakai konfirmasi email, setelah verifikasi pembeli masuk kembali dengan username dan password.
+9. Untuk menonaktifkan [Vercel Toolbar di produksi](https://vercel.com/docs/vercel-toolbar/in-production-and-localhost/add-to-production), buka **Settings → General → Vercel Toolbar → Production Deployments → Off → Save**. Jika diubah, deploy ulang. Cek tampilan pengunjung lewat jendela privat.
 
-## 4. Uji sebelum keluar uang
+## 4. Uji URL produksi
 
-Di HP dengan data seluler, buka alamat Netlify dan tambahkan akhiran berikut.
+Buka URL produksi di HP dan tambahkan akhiran berikut.
 
 | Alamat | Yang harus terlihat |
 | --- | --- |
@@ -64,19 +77,19 @@ Di HP dengan data seluler, buka alamat Netlify dan tambahkan akhiran berikut.
 Coba chatbot, nomor WhatsApp, peta, harga dan tautan marketplace. Data dan foto harus tetap ada setelah deploy ulang. Jika memakai Gemini, jawaban asisten lokal saja belum membuktikan koneksi Gemini.
 
 - **503 pada health** — cek tiga variabel Supabase, panjang password dan secret admin. Deploy ulang.
-- **Health berhasil tetapi produk gagal** — cek tabel, URL, secret key dari proyek yang sama, status Supabase dan **Logs & Metrics → Functions → api**.
-- **404 pada /api** — pastikan Netlify membaca netlify.toml dan di daftar Functions ada api. Cek log build backend.
+- **Health berhasil tetapi produk gagal** — cek tabel, URL, secret key dari proyek yang sama, status Supabase dan **Logs** di proyek Vercel.
+- **404 pada /api** — pastikan Root Directory berisi `frontend`, variabel sistem aktif, dan log build menampilkan `/api/[...path]`.
 - **Gagal daftar** — cek pengaturan email tahap 2 dan log Authentication. Periksa juga apakah alamat atau username sudah dipakai.
 
-## 5. Beli domain setelah tes lolos
+Setelah tes berhasil dan domain sudah berpindah jika ada, nonaktifkan situs lama. Cabut kunci Supabase khusus hosting lama setelah memastikan tidak ada layanan lain yang memakainya.
+
+## 5. Pasang domain sendiri jika diperlukan
 
 1. Buka [Rumahweb](https://www.rumahweb.com/domain-murah/) → ketik `udkaryahidup.my.id` → **Cek Domain**. Ketersediaannya belum dipastikan. Alternatifnya `karyahidupponorogo.my.id`.
-2. Klik **Daftar → Lanjut → Beli Domain Saja**. Pilih 1 tahun. Lewati penawaran hosting, email dan SSL berbayar. [Acuan harga Rumahweb](https://blog.rumahweb.com/domain-my-id/) Rp12.000 tahun pertama dan Rp25.000 perpanjangan per tahun. Cek total akhir, pajak dan biaya pembayaran sebelum memakai anggaran Rp80.000.
-3. Lengkapi data pemilik dan email aktif. Bayar hanya jika ejaan dan harga sesuai. Verifikasi email, tunggu domain aktif dan simpan pengingat perpanjangan tahunan.
-4. Di Netlify pilih proyek → **Domain management → Production domains → Add a domain → Add a domain you already own** → ketik domain → **Verify → Add domain**. Klik **Pending DNS verification** untuk melihat record yang dibutuhkan.
-5. Di [Clientzone Rumahweb](https://clientzone.rumahweb.com/) klik **Domains → Manage → DNS Management**. Aktifkan DNS jika diminta. Untuk domain baru dengan DNS Rumahweb, klik **Add Record**. Salin nilai persis dari Netlify. [Panduan DNS Rumahweb](https://www.rumahweb.com/journal/cara-setting-dns-domain-rumahweb/).
-6. Biasanya untuk [DNS eksternal Netlify](https://docs.netlify.com/manage/domains/configure-domains/configure-external-dns/) ada record apex untuk domain utama (kolom domain kosong atau @ sesuai panel) dan CNAME untuk www menuju nama-proyek.netlify.app tanpa https. Jika tidak ada ALIAS, gunakan nilai A yang disarankan Netlify. Pertahankan record email dan verifikasi yang sudah digunakan.
-7. Kembali ke Netlify → **Verify DNS configuration**. Tunggu DNS dan sertifikat HTTPS aktif. Tetapkan satu domain utama. Di **Environment variables** tambahkan `NEXT_PUBLIC_SITE_URL` berisi URL utama persis dengan https, tanpa garis miring terakhir. Ganti juga **Site URL** di Supabase. Deploy ulang dan ulangi tes tahap 4.
+2. Pilih pembelian domain saja dan cek harga awal, perpanjangan, pajak, serta ejaan sebelum membayar. Jika sudah punya domain, langsung ke langkah berikutnya.
+3. Di proyek Vercel buka [Domains → Add Domain](https://vercel.com/docs/domains/working-with-domains/add-a-domain) dan masukkan domain. Tambahkan juga versi `www` jika dipakai dan pilih alamat utama.
+4. Di penyedia DNS, misalnya [Clientzone Rumahweb](https://clientzone.rumahweb.com/) → **Domains → Manage → DNS Management**, pasang record persis sesuai petunjuk Vercel. Ganti record web lama yang bertentangan. Pertahankan record email dan verifikasi lainnya.
+5. Tunggu DNS terverifikasi dan HTTPS aktif. Di Vercel, isi `NEXT_PUBLIC_SITE_URL` untuk Production dengan URL utama lengkap berawalan `https://` tanpa garis miring terakhir. Perbarui **Site URL** Supabase, deploy ulang, lalu ulangi tes langkah 4.
 
 ## 6. Daftarkan ke Google
 

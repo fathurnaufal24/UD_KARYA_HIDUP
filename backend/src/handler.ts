@@ -1,14 +1,13 @@
-import serverless from "serverless-http";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { app } from "./app.js";
 import { db } from "./supabase.js";
 import { config } from "./config.js";
 
-const serve = serverless(app);
-
-export async function handleApi(event: { path: string }, context: object) {
+export function handleApi(req: IncomingMessage, res: ServerResponse) {
   if (!db || config.adminPassword.length < 12 || (process.env.ADMIN_SECRET?.length ?? 0) < 32) {
-    return { statusCode: 503, body: JSON.stringify({ error: "Periksa konfigurasi Supabase dan admin di Netlify." }) };
+    res.writeHead(503, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    res.end(JSON.stringify({ error: "Periksa konfigurasi Supabase dan admin di Vercel." }));
+    return;
   }
-  const path = event.path.replace(/^\/\.netlify\/functions\/api(\/|$)/, "/api/");
-  return serve({ ...event, path }, context);
+  app(req, res);
 }
