@@ -59,7 +59,20 @@ function jawabLokal(pesan: string, daftar: Produk[]): string {
     );
   }
 
-  if (/(cara pesan|pesan|order|beli|checkout|kirim|pengiriman|shopee|tokopedia|wa\b|whatsapp)/.test(q)) {
+  const tanyaKontak = /\b(jam|jadwal|operasional|kontak|telepon|telp|hubungi|nomor wa|nomor whatsapp)\b/.test(q);
+  const tanyaPesanan = /(pesan|order|beli|checkout|kirim|shopee|tokopedia|\bwa\b|whatsapp)/.test(q);
+  const tanyaLokasi = /\b(alamat|lokasi|dimana|di mana|maps|peta|buka|tutup)\b/.test(q);
+  if (tanyaKontak || (tanyaLokasi && !tanyaPesanan)) {
+    return (
+      "Informasi lokasi & kontak UD Karya Hidup:\n" +
+      "• Alamat: Genting, Menang, Jambon, Kabupaten Ponorogo, Jawa Timur 63456\n" +
+      "• Jam Operasional: Senin–Sabtu, 08.00–17.00 WIB\n" +
+      "• Telepon / WhatsApp: 0857-9122-1771\n" +
+      "Anda juga dapat melihat peta lokasi lengkapnya di halaman Kontak."
+    );
+  }
+
+  if (tanyaPesanan) {
     return (
       "Cara memesan di UD Karya Hidup sangat mudah:\n" +
       "1. Masuk atau daftar akun terlebih dahulu melalui tombol Masuk di menu atas.\n" +
@@ -69,7 +82,7 @@ function jawabLokal(pesan: string, daftar: Produk[]): string {
     );
   }
 
-  if (/(produk|beras|katul|dedak|merang|sekam|harga|katalog|ukuran|karung|berapa|daftar|grosir|eceran)/.test(q)) {
+  if (/(produk|beras|katul|dedak|merang|sekam|harga|katalog|ukuran|karung|\bkg\b|grosir|eceran)/.test(q)) {
     const baris = daftar
       .map((p) => `• ${p.nama}: ${p.varian.map((v) => `${v.ukuran} (${formatRupiah(v.harga)})`).join(", ")}`)
       .join("\n");
@@ -77,16 +90,6 @@ function jawabLokal(pesan: string, daftar: Produk[]): string {
       "Berikut daftar produk UD Karya Hidup saat ini:\n" +
       baris +
       "\nCatatan: harga dapat berubah sewaktu-waktu. Cek menu Produk atau konfirmasi lewat WhatsApp 0857-9122-1771."
-    );
-  }
-
-  if (/(alamat|lokasi|dimana|di mana|maps|peta|jam|buka|tutup|kontak|telepon|telp|hubungi)/.test(q)) {
-    return (
-      "Informasi lokasi & kontak UD Karya Hidup:\n" +
-      "• Alamat: Genting, Menang, Jambon, Kabupaten Ponorogo, Jawa Timur 63456\n" +
-      "• Jam Operasional: Senin–Sabtu, 08.00–17.00 WIB\n" +
-      "• Telepon / WhatsApp: 0857-9122-1771\n" +
-      "Anda juga dapat melihat peta lokasi lengkapnya di halaman Kontak."
     );
   }
 

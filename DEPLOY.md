@@ -74,7 +74,13 @@ Buka URL produksi di HP dan tambahkan akhiran berikut.
 | `/pesan` | Isi pesanan dan periksa teks WhatsApp. Pencatatan transaksi admin tetap terpisah. |
 | `/robots.txt` dan `/sitemap.xml` | Harus memakai alamat HTTPS situs, tanpa localhost. |
 
-Coba chatbot, nomor WhatsApp, peta, harga dan tautan marketplace. Data dan foto harus tetap ada setelah deploy ulang. Jika memakai Gemini, jawaban asisten lokal saja belum membuktikan koneksi Gemini.
+Coba chatbot, nomor WhatsApp, peta, harga dan tautan marketplace. Data dan foto harus tetap ada setelah deploy ulang.
+
+### Cek Gemini di produksi
+
+1. Buka `/api/chat/status`. Jika tampil `"mode":"assistant"` dan `"model":"built-in"`, server belum membaca kunci Gemini atau masih memakai nilai contoh. File `backend/.env` hanya dipakai di laptop.
+2. Di Vercel buka **Settings → Environment Variables**. Tambahkan `GEMINI_API_KEY` untuk **Production** dengan kunci dari [Google AI Studio](https://aistudio.google.com/apikey). Biarkan `GEMINI_MODEL` kosong untuk memakai [gemini-3.5-flash-lite](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite) atau pilih model yang tersedia di akun. Simpan dan [deploy ulang](https://vercel.com/docs/environment-variables/managing-environment-variables).
+3. Status `"mode":"gemini"` hanya berarti konfigurasi kunci terdeteksi. Untuk memastikan Gemini menjawab, buka beranda, tekan **F12 → Network**, kirim pertanyaan, lalu pilih permintaan **POST /api/chat → Response**. Pastikan respons itu berisi `"mode":"gemini"`. Jika masih `"assistant"`, cek **Logs** di Vercel untuk kegagalan koneksi, kuota, model, atau kunci.
 
 - **503 pada health** — cek tiga variabel Supabase, panjang password dan secret admin. Deploy ulang.
 - **Health berhasil tetapi produk gagal** — cek tabel, URL, secret key dari proyek yang sama, status Supabase dan **Logs** di proyek Vercel.

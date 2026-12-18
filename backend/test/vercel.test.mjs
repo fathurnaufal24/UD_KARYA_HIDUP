@@ -26,6 +26,7 @@ const profile = {
 const buyer = { email: "test@example.com", id: profile.id };
 let registered = false;
 const calls = [];
+const produk = { id: "beras", nama: "Beras Medium", varian: [{ ukuran: "5 kg", harga: 67500 }] };
 const httpFetch = globalThis.fetch;
 globalThis.fetch = async (url, init) => {
   const request = new Request(url, init);
@@ -48,7 +49,7 @@ globalThis.fetch = async (url, init) => {
     return Response.json(registered ? [profile] : []);
   }
   if (pathname === "/rest/v1/kh_produk") {
-    return Response.json([{ id: "beras" }], { headers: { "content-range": "0-0/1" } });
+    return Response.json([produk], { headers: { "content-range": "0-0/1" } });
   }
   if (pathname.startsWith("/storage/v1/object/kh-produk/")) {
     assert.equal(request.headers.get("content-type"), "image/png");
@@ -88,7 +89,50 @@ test("Vercel menolak konfigurasi admin yang belum lengkap", async () => {
 
 test("API Vercel membaca katalog Supabase", async () => {
   assert.equal((await api("/api/health")).data.storage, "supabase");
-  assert.deepEqual((await api("/api/produk")).data.data, [{ id: "beras" }]);
+  assert.deepEqual((await api("/api/produk")).data.data, [produk]);
+});
+
+test("tanpa Gemini, asisten membedakan jam buka, harga, dan cara pesan", async () => {
+  assert.equal((await api("/api/chat/status")).data.mode, "assistant");
+  for (const [message, expected] of [
+    ["Jam berapa pabrik buka hari Sabtu?", /08\.00–17\.00 WIB/],
+    ["Berapa harga beras 5 kg?", /Rp 67\.500/],
+    ["Di mana saya bisa pesan beras?", /menu Pesan/],
+  ]) {
+    const { status, data } = await api("/api/chat", { message });
+    assert.equal(status, 200);
+    assert.equal(data.mode, "assistant");
+    assert.match(data.answer, expected);
+  }
+});
+
+test("chat mengembalikan mode Gemini saat ada jawaban dan beralih ke asisten saat kuota habis", async (t) => {
+  const { config } = await import("../dist/config.js");
+  const originalKey = config.geminiApiKey;
+  const mockSupabase = globalThis.fetch;
+  t.after(() => { config.geminiApiKey = originalKey; });
+  config.geminiApiKey = "test-only";
+  let quotaExceeded = false;
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    if (url !== "https://generativelanguage.googleapis.com/v1beta/interactions") {
+      return mockSupabase(url, init);
+    }
+    if (quotaExceeded) return Response.json({}, { status: 429 });
+    return Response.json({
+      id: "test-id",
+      steps: [{ type: "model_output", content: [{ type: "text", text: "Buka jam delapan." }] }],
+    });
+  });
+  assert.equal((await api("/api/chat/status")).data.mode, "gemini");
+  const payload = { message: "Jam berapa buka?" };
+  assert.deepEqual((await api("/api/chat", payload)).data, {
+    mode: "gemini", answer: "Buka jam delapan.", interactionId: "test-id",
+  });
+  quotaExceeded = true;
+  t.mock.method(console, "error", () => {});
+  const fallback = await api("/api/chat", payload);
+  assert.equal(fallback.data.mode, "assistant");
+  assert.match(fallback.data.answer, /08\.00–17\.00 WIB/);
 });
 
 test("pendaftaran, sesi aplikasi dan login username dengan Supabase Auth", async () => {
