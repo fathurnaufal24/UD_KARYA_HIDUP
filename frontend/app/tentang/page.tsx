@@ -3,6 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import Reveal from "../components/Reveal";
 import { site } from "@/lib/site";
+import { ambilGaleri } from "@/lib/galeri";
+import Galeri from "./Galeri";
 
 export const metadata: Metadata = {
   title: "Tentang Kami",
@@ -15,7 +17,8 @@ const nilai = [
   { judul: "Manfaat Penuh", desc: "Katul dan merang hasil penggilingan dimanfaatkan untuk pakan, pupuk, dan media tanam." },
 ];
 
-export default function Tentang() {
+export default async function Tentang() {
+  const { daftar } = await ambilGaleri();
   return (
     <div>
       <header className="bg-leaf-800 px-4 py-16 text-center text-white">
@@ -44,6 +47,10 @@ export default function Tentang() {
           </Link>
         </Reveal>
       </section>
+
+      <div className="bg-white">
+        <Galeri daftar={daftar} />
+      </div>
 
       <section className="bg-leaf-50 px-4 py-16">
         <div className="mx-auto grid max-w-6xl gap-6 md:grid-cols-3">

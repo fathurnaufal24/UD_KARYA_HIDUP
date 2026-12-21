@@ -7,6 +7,7 @@ import { adminRouter } from "./routes/admin.js";
 import { authRouter } from "./routes/auth.js";
 import { chatRouter } from "./routes/chat.js";
 import { produkRouter } from "./routes/produk.js";
+import { galeriRouter } from "./routes/galeri.js";
 
 // Prioritaskan IPv4 agar fetch ke API eksternal tidak timeout di jaringan tanpa rute IPv6.
 dns.setDefaultResultOrder("ipv4first");
@@ -42,6 +43,7 @@ app.get("/api/health", (_req, res) => {
 
 app.use("/api/auth", authRouter);
 app.use("/api/produk", produkRouter);
+app.use("/api", galeriRouter);
 app.use("/api/chat", chatRouter);
 app.use("/api/admin", adminRouter);
 

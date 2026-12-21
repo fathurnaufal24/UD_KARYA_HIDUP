@@ -55,6 +55,12 @@ Lalu buka:
 - **Panel Admin**: http://localhost:3000/admin
 - **Health Check Backend**: http://localhost:4000/api/health
 
+## Galeri pabrik
+
+Enam foto bawaan di `frontend/public/pabrik/` tampil di `/tentang#galeri`. Untuk mengganti foto, masuk ke `/admin/galeri`, klik **Ganti foto**, pilih JPG, PNG, atau WebP maksimal 4 MB, periksa keterangan dan klik **Simpan**. Muat ulang halaman Tentang untuk melihat hasilnya. **Pulihkan bawaan** menghapus unggahan pada posisi tersebut dan menampilkan kembali foto awal.
+
+Setelah fitur ini terpasang, admin dapat memperbarui foto langsung di situs produksi tanpa deploy ulang. Versi lokal tanpa Supabase menyimpan unggahan di `backend/uploads/galeri/`. Git tidak menyertakan unggahan lokal.
+
 ## Konfigurasi Environment
 
 - **Backend**: Salin `backend/.env.example` menjadi `backend/.env`, lalu sesuaikan `GEMINI_API_KEY`, `ADMIN_PASSWORD` (minimal 8 karakter), dan `ADMIN_SECRET`.

@@ -14,7 +14,7 @@ Satu proyek Vercel menjalankan Next.js dan API Express di `/api/*`. Supabase men
 4. Pilih **Singapore** bila tersedia, atau region terdekat. Biarkan Data API aktif. Klik **Create new project** dan tunggu sampai siap.
 5. Di VS Code buka [supabase/setup.sql](supabase/setup.sql) → klik dalam file → **Ctrl+A → Ctrl+C**. Gunakan proyek Supabase baru khusus situs ini karena SQL memasang pemicu pembuatan profil untuk seluruh akun baru di proyek tersebut.
 6. Di Supabase buka **SQL Editor** di kiri → **New query** atau **+** → **Ctrl+V → Run**. Jika muncul peringatan, cek lagi proyek yang dipilih sebelum menyetujui. Tunggu **Success**.
-7. Cek **Table Editor → kh_produk**. Harus ada tiga produk. Tabel lain bernama `kh_pembeli`, `kh_transaksi`, dan `kh_urutan`. Di **Storage → Buckets** harus ada `kh-produk`. Hanya foto katalog yang boleh masuk bucket publik ini.
+7. Cek **Table Editor → kh_produk**. Harus ada tiga produk. Tabel lain bernama `kh_pembeli`, `kh_transaksi`, dan `kh_urutan`. Di **Storage → Buckets** harus ada `kh-produk`. Gunakan bucket publik ini hanya untuk foto katalog dan galeri pabrik.
 
 SQL menyiapkan data awal. Akun, harga yang pernah diubah di panel lokal, transaksi dan foto unggahan laptop tidak otomatis dipindahkan. Periksa harga dan siapkan pemindahan data asli sebelum dipakai jualan. Menjalankan ulang SQL memasukkan kembali produk bawaan yang pernah dihapus.
 
@@ -69,6 +69,7 @@ Buka URL produksi di HP dan tambahkan akhiran berikut.
 | `/api/health` | status ok dan storage supabase. Ini mengecek konfigurasi. |
 | `/api/produk` | Data produk dari database. Ini menguji koneksi Supabase. |
 | `/admin/login` | Masuk sebagai admin, coba tambah produk dan foto JPG/PNG/WEBP maksimal 4 MB. Pastikan terlihat di /produk. |
+| `/admin/galeri` | Pastikan enam foto tampil dan sesuai dengan `/tentang#galeri`. Unggahan baru disimpan di `kh-produk/galeri/` tanpa migrasi SQL. |
 | `/admin/transaksi` | Tambah transaksi uji, cek nomor dan cetak. Bersihkan data uji. |
 | `/daftar` dan `/login` | Di jendela privat, daftar pembeli dan coba keluar lalu masuk lagi. |
 | `/pesan` | Isi pesanan dan periksa teks WhatsApp. Pencatatan transaksi admin tetap terpisah. |

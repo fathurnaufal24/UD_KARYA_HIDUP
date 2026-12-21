@@ -26,6 +26,7 @@ const profile = {
 const buyer = { email: "test@example.com", id: profile.id };
 let registered = false;
 const calls = [];
+const gallery = new Set();
 const produk = { id: "beras", nama: "Beras Medium", varian: [{ ukuran: "5 kg", harga: 67500 }] };
 const httpFetch = globalThis.fetch;
 globalThis.fetch = async (url, init) => {
@@ -51,6 +52,22 @@ globalThis.fetch = async (url, init) => {
   if (pathname === "/rest/v1/kh_produk") {
     return Response.json([produk], { headers: { "content-range": "0-0/1" } });
   }
+  if (pathname === "/storage/v1/object/list/kh-produk") {
+    assert.equal((await request.json()).prefix, "galeri");
+    return Response.json([...gallery].map((key) => ({ name: key.slice("galeri/".length) })));
+  }
+  if (pathname === "/storage/v1/object/kh-produk" && request.method === "DELETE") {
+    for (const key of (await request.json()).prefixes) {
+      assert.ok(key.startsWith("galeri/"));
+      gallery.delete(key);
+    }
+    return Response.json([]);
+  }
+  if (pathname.startsWith("/storage/v1/object/kh-produk/galeri/")) {
+    assert.equal(request.headers.get("content-type"), "image/webp");
+    gallery.add(pathname.slice("/storage/v1/object/kh-produk/".length));
+    return Response.json({ Key: pathname });
+  }
   if (pathname.startsWith("/storage/v1/object/kh-produk/")) {
     assert.equal(request.headers.get("content-type"), "image/png");
     return Response.json({ Key: pathname });
@@ -63,10 +80,10 @@ const server = createServer(handleApi).listen(0, "127.0.0.1");
 await once(server, "listening");
 after(() => server.close());
 
-async function api(path, payload, token, multipart) {
+async function api(path, payload, token, multipart, method) {
   const body = multipart || (payload ? JSON.stringify(payload) : undefined);
   const response = await httpFetch(`http://127.0.0.1:${server.address().port}${path}`, {
-    method: body ? "POST" : "GET",
+    method: method ?? (body ? "POST" : "GET"),
     headers: {
       origin: "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL,
       "content-type": multipart ? "multipart/form-data; boundary=ud-test" : "application/json",
@@ -145,6 +162,37 @@ test("pendaftaran, sesi aplikasi dan login username dengan Supabase Auth", async
   assert.equal(login.data.user.id, profile.id);
   assert.ok(calls.includes("/auth/v1/token"));
   assert.equal((await api("/api/admin/session", null, login.data.token)).status, 403);
+  assert.equal((await api("/api/admin/galeri/1", {}, login.data.token)).status, 403);
+});
+
+test("galeri menampilkan unggahan terbaru, menolak file salah dan memulihkan foto bawaan", async () => {
+  const path = "/api/admin/galeri/2";
+  const admin = await api("/api/admin/login", { username: "admin", password: process.env.ADMIN_PASSWORD });
+  const token = admin.data.token;
+  const form = (judul, foto = "RIFF0000WEBP") => Buffer.from(
+    '--ud-test\r\nContent-Disposition: form-data; name="keterangan"\r\n\r\n' + judul +
+    '\r\n--ud-test\r\nContent-Disposition: form-data; name="file"; filename="pabrik.webp"\r\n' +
+    'Content-Type: image/webp\r\n\r\n' + foto + '\r\n--ud-test--\r\n'
+  );
+  const baca = async () => (await api("/api/galeri")).data.data;
+  assert.deepEqual(await baca(), []);
+  assert.equal((await api(path, null, null, form("Pabrik"))).status, 401);
+  assert.equal((await api(path, null, null, null, "DELETE")).status, 401);
+  assert.equal((await api("/api/admin/galeri/7", null, token, form("Pabrik"))).status, 400);
+  assert.equal((await api(path, null, token, form("Pabrik", "teks"))).status, 400);
+  assert.equal((await api(path, null, token, form("Pabrik", "a".repeat(4194305)))).status, 400);
+  const awal = await api(path, null, token, form("Mesin"));
+  assert.equal(awal.status, 201);
+  const baru = await api(path, null, token, form("Penggilingan – Ponorogo"));
+  assert.equal(baru.status, 201);
+  assert.equal(baru.data.data.posisi, 2);
+  assert.equal(baru.data.data.keterangan, "Penggilingan – Ponorogo");
+  assert.match(baru.data.data.gambar, /\/kh-produk\/galeri\/2-.*\.webp$/);
+  assert.notEqual(baru.data.data.gambar, awal.data.data.gambar);
+  assert.equal(gallery.size, 1);
+  assert.deepEqual(await baca(), [baru.data.data]);
+  assert.equal((await api(path, null, token, null, "DELETE")).status, 200);
+  assert.deepEqual(await baca(), []);
 });
 
 test("foto multipart admin masuk ke bucket produk", async () => {

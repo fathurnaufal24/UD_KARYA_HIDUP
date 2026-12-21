@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 const menu = [
   { href: "/admin", label: "Dashboard" },
   { href: "/admin/produk", label: "Produk" },
+  { href: "/admin/galeri", label: "Galeri" },
   { href: "/admin/transaksi", label: "Riwayat" },
   { href: "/admin/transaksi/baru", label: "+ Catat Penjualan" },
 ];
