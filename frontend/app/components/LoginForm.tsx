@@ -21,15 +21,47 @@ export default function LoginForm({
   const daftarHref = next ? `/daftar?next=${encodeURIComponent(next)}` : "/daftar";
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-leaf-900 px-4 py-10">
-      <div className="w-full max-w-sm rounded-3xl bg-white p-8 shadow-2xl">
-        <div className="mb-6 text-center">
+  <div className="relative flex min-h-screen items-start justify-center overflow-hidden bg-leaf-900 px-4 pt-56 pb-10 lg:items-center lg:justify-end lg:px-[8%] lg:py-12">
+
+    {/* Background foto Reog Ponorogo */}
+    <div className="absolute top-0 left-0 h-80 w-full lg:h-full lg:w-[72%]">
+      <Image
+        src="/background-login.jpg"
+        alt=""
+        fill
+        preload
+        sizes="(min-width: 1024px) 72vw, 100vw"
+        className="object-cover object-center"
+      />
+
+      {/* Gradasi untuk tampilan laptop */}
+      <div
+        className="absolute inset-0 hidden lg:block"
+        style={{
+          background:
+            "linear-gradient(90deg, rgba(13,50,26,0.12) 0%, rgba(13,50,26,0.20) 45%, rgba(13,50,26,0.65) 75%, #0D321A 100%)",
+        }}
+      />
+
+      {/* Gradasi untuk tampilan HP */}
+      <div
+        className="absolute inset-0 lg:hidden"
+        style={{
+          background:
+            "linear-gradient(180deg, rgba(13,50,26,0.10) 0%, rgba(13,50,26,0.20) 50%, #0D321A 100%)",
+        }}
+      />
+    </div>
+
+    {/* Card login */}
+    <div className="relative z-10 w-full max-w-sm rounded-3xl border border-white/40 bg-white/95 p-7 shadow-2xl backdrop-blur-xl sm:p-8">
+      <div className="mb-6 text-center">
           <Image
             src="/logo.png"
             alt="Logo UD Karya Hidup"
             width={64}
             height={64}
-            className="mx-auto h-16 w-16 rounded-full"
+            className="mx-auto h-20 w-20 rounded-full bg-white p-1 shadow-lg ring-2 ring-gold-400/60"
           />
           <h1 className="mt-3 text-2xl font-bold text-leaf-800">
             {modeAdmin ? "Login Admin" : "Masuk Akun"}
@@ -108,7 +140,7 @@ export default function LoginForm({
           <button
             type="submit"
             disabled={pending}
-            className="w-full rounded-full bg-leaf-700 py-3 font-semibold text-white transition hover:bg-leaf-800 disabled:opacity-60"
+            className="w-full rounded-xl bg-linear-to-r from-leaf-700 to-leaf-800 py-3.5 font-semibold text-white shadow-lg shadow-leaf-900/20 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl active:scale-[0.98] disabled:opacity-60"
           >
             {pending ? "Memproses…" : "Masuk"}
           </button>
